@@ -325,7 +325,9 @@ internal sealed class ConversationWindow
 			PlacementTarget = button,
 			Placement = PlacementMode.Bottom
 		};
-		AddMenuAction(moreMenu, "本机工具", OpenLocalTools);
+		var localMenuItem = AddMenuAction(moreMenu, "本机工具", OpenLocalTools);
+		moreMenu.Opened += delegate { localMenuItem.Visibility = settings.EnableLocalTools ? Visibility.Visible : Visibility.Collapsed; };
+		AddMenuAction(moreMenu, "学习中心", delegate { OpenStudyHub(); });
 		AddMenuAction(moreMenu, "助手指令", OpenMemory);
 		button.ContextMenu = moreMenu;
 		button.Click += delegate
@@ -692,7 +694,7 @@ internal sealed class ConversationWindow
 			compact = flag;
 			sidebarVisible = !flag;
 		}
-		sidebarToggle.Visibility = ((!flag) ? Visibility.Collapsed : Visibility.Visible);
+		sidebarToggle.Visibility = Visibility.Visible;
 		ApplySidebar();
 		UpdateInput();
 	}
@@ -773,55 +775,6 @@ internal sealed class ConversationWindow
 		}
 		studyModeButton.ContextMenu = contextMenu2;
 		contextMenu2.IsOpen = true;
-	}
-
-	private bool CanStartGuide()
-	{
-		if (busy || !settings.EnableGuidanceShortcuts)
-		{
-			return false;
-		}
-		if (settings.EnableModel)
-		{
-			return true;
-		}
-		OpenSettings(true);
-		return false;
-	}
-
-	private void ResumeStudy()
-	{
-		if (CanStartGuide())
-		{
-			string modelTarget;
-			try
-			{
-				modelTarget = ModelConnection.IdentityFor(ModelSession.Endpoint(settings), settings.ModelName);
-			}
-			catch (ArgumentException ex)
-			{
-				ShowSendFailure(ex.Message);
-				return;
-			}
-			data = agent.Load();
-			AgentChat agentChat = LocalAgent.LatestGuidedChat(data, modelTarget);
-			if (agentChat != null)
-			{
-				SwitchChat(agentChat.Id);
-			}
-			RefreshChats();
-			RenderTranscript(true);
-			ClearFailure();
-			if (string.IsNullOrWhiteSpace(input.Text))
-			{
-				guidanceToggle.IsChecked = true;
-			}
-			else
-			{
-				SetComposerNotice("这段对话有草稿。处理后，点「学习指导」可继续。");
-			}
-			input.Focus();
-		}
 	}
 
 	private void SetComposerNotice(string notice)
@@ -923,10 +876,6 @@ internal sealed class ConversationWindow
 		studyModeButton.ToolTip = "本轮学习模式：讲解、自测、费曼或复习";
 		AutomationProperties.SetName(studyModeButton, "本轮学习模式 " + StudyPlan.NormalizeMode(studyMode));
 		charCount.Text = input.Text.Length + " / 2000";
-		bool flag5 = compact;
-		Get<System.Windows.Controls.Button>("LocalToolsButton").Visibility = ((flag5 || !settings.EnableLocalTools) ? Visibility.Collapsed : Visibility.Visible);
-		Get<System.Windows.Controls.Button>("MemoryButton").Visibility = (flag5 ? Visibility.Collapsed : Visibility.Visible);
-		Get<System.Windows.Controls.Button>("MoreButton").Visibility = ((!flag5) ? Visibility.Collapsed : Visibility.Visible);
 		sendingStatus.Visibility = ((!busy) ? Visibility.Collapsed : Visibility.Visible);
 		if (busy)
 		{
@@ -1287,71 +1236,14 @@ internal sealed class ConversationWindow
 		stackPanel.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
 		stackPanel.VerticalAlignment = VerticalAlignment.Center;
 		StackPanel stackPanel2 = stackPanel;
-		TextBlock textBlock = Text("个人工作台 · 本机知识库", 11.5, "Faint", Window);
-		textBlock.FontWeight = FontWeights.SemiBold;
-		stackPanel2.Children.Add(textBlock);
-		TextBlock textBlock2 = Text("先问一个问题", 25.0, "Ink", Window);
-		textBlock2.FontWeight = FontWeights.SemiBold;
-		textBlock2.Margin = new Thickness(0.0, 8.0, 0.0, 6.0);
-		stackPanel2.Children.Add(textBlock2);
-		TextBlock textBlock3 = Text("我会先查本机资料再回答，每一步都能看到出处；也可以接着上次的学习断点继续。", 13.5, "Muted", Window);
-		textBlock3.LineHeight = 22.0;
-		textBlock3.Margin = new Thickness(0.0, 0.0, 0.0, 22.0);
-		stackPanel2.Children.Add(textBlock3);
-		stackPanel2.Children.Add(Suggestion("继续上次学习", "回到最近一次导学对话", delegate
-		{
-			ResumeStudy();
-		}, Window));
-		stackPanel2.Children.Add(Suggestion("查资料 · RFM", "在本机知识库检索出处", delegate
-		{
-			SetComposerText("查资料 RFM");
-			input.Focus();
-			UpdateInput();
-		}, Window));
-		stackPanel2.Children.Add(Suggestion("今天待办", "查看今天和逾期事项", OpenLocalTools, Window));
-		string value = (settings.EnableModel ? ("模型 · " + settings.ModelName + " · Ctrl+K 打开知识树") : "模型未启用 · 在「设置 → 模型接口」配置后开始对话");
-		TextBlock textBlock4 = Text(value, 11.5, "Faint", Window);
-		textBlock4.Margin = new Thickness(2.0, 14.0, 0.0, 0.0);
-		stackPanel2.Children.Add(textBlock4);
+		var heading = Text("今天想学什么？", 28, "Ink", Window);
+		heading.FontWeight = FontWeights.SemiBold;
+		heading.HorizontalAlignment = System.Windows.HorizontalAlignment.Center;
+		stackPanel2.Children.Add(heading);
+		if (!settings.EnableModel)
+			stackPanel2.Children.Add(Text("在设置里连接模型后，就可以开始对话。", 13, "Muted", Window));
 		grid2.Children.Add(stackPanel2);
 		return grid2;
-	}
-
-	private static UIElement Suggestion(string title, string detail, Action action, Window scope)
-	{
-		StackPanel stackPanel = new StackPanel();
-		stackPanel.Children.Add(Text(title, 13.5, "Ink", scope));
-		stackPanel.Children.Add(Text(detail, 11.5, "Muted", scope));
-		Grid grid = new Grid();
-		grid.ColumnDefinitions.Add(new ColumnDefinition
-		{
-			Width = new GridLength(1.0, GridUnitType.Star)
-		});
-		grid.ColumnDefinitions.Add(new ColumnDefinition
-		{
-			Width = GridLength.Auto
-		});
-		grid.Children.Add(stackPanel);
-		TextBlock textBlock = Text("›", 18.0, "Faint", scope);
-		textBlock.VerticalAlignment = VerticalAlignment.Center;
-		textBlock.Margin = new Thickness(10.0, 0.0, 0.0, 0.0);
-		Grid.SetColumn(textBlock, 1);
-		grid.Children.Add(textBlock);
-		System.Windows.Controls.Button button = new System.Windows.Controls.Button();
-		button.Content = grid;
-		button.HorizontalContentAlignment = System.Windows.HorizontalAlignment.Stretch;
-		button.Background = (System.Windows.Media.Brush)scope.FindResource("Surface");
-		button.BorderBrush = (System.Windows.Media.Brush)scope.FindResource("Line");
-		button.Padding = new Thickness(12.0, 8.0, 12.0, 8.0);
-		button.Margin = new Thickness(0.0, 0.0, 0.0, 8.0);
-		button.MinHeight = 48.0;
-		System.Windows.Controls.Button button2 = button;
-		button2.Click += delegate
-		{
-			action();
-		};
-		AutomationProperties.SetName(button2, title);
-		return button2;
 	}
 
 	private void UpdateEmptyHost()

@@ -267,6 +267,64 @@ internal sealed class ModelConnection
         return completion;
     }
 
+    public bool HasWebTools { get { return DeepSeekThinking.Supports(endpoint) && endpoint.IsDefaultPort; } }
+
+    [DataContract] private sealed class WebQuery
+    {
+        [DataMember(EmitDefaultValue = false)] public string query;
+        [DataMember(EmitDefaultValue = false)] public int count;
+        [DataMember(EmitDefaultValue = false)] public string url;
+    }
+    [DataContract] private sealed class WebPage
+    {
+        [DataMember] public string title { get; set; }
+        [DataMember] public string url { get; set; }
+        [DataMember] public string summary { get; set; }
+        [DataMember] public string snippet { get; set; }
+        [DataMember] public string content { get; set; }
+    }
+    [DataContract] private sealed class SearchResult { [DataMember] public WebPage[] results { get; set; } }
+
+    public AgentSource[] SearchWeb(string query, CancellationToken cancellation)
+    {
+        query = (query ?? "").Trim();
+        if (query.Length == 0 || query.Length > 128 || System.Text.RegularExpressions.Regex.IsMatch(query,
+            @"(?i)(?:[a-z]:[\\/]|\\\\|/home/|/Users/|[\w.+-]+@[\w.-]+\.\w+|sk-[a-z0-9_-]{12,}|Bearer\s+\S+|\d{15,})"))
+            throw new ArgumentException("请用简短的公开关键词搜索。");
+        var result = WebRequest<SearchResult>("search", new WebQuery { query = query, count = 4 }, cancellation);
+        return (result.results ?? new WebPage[0]).Where(page => AgentSource.PublicLink(page.url)).Select(page =>
+            new AgentSource { Url = page.url, Title = page.title, Location = "搜索摘要 · " + new Uri(page.url).Host,
+                Preview = page.summary ?? page.snippet }).ToArray();
+    }
+
+    public AgentSource ReadWeb(string url, CancellationToken cancellation)
+    {
+        if (!AgentSource.PublicLink(url)) throw new ArgumentException("需要公开网页链接。");
+        WebPage page = WebRequest<WebPage>("fetch", new WebQuery { url = url }, cancellation);
+        if (String.IsNullOrWhiteSpace(page.content)) throw new InvalidOperationException("网站未返回可读正文。");
+        return new AgentSource { Url = url, Title = String.IsNullOrWhiteSpace(page.title) ? new Uri(url).Host : page.title,
+            Location = "网页原文 · " + new Uri(url).Host, Preview = page.content };
+    }
+
+    private T WebRequest<T>(string operation, WebQuery payload, CancellationToken cancellation)
+    {
+        if (!HasWebTools) throw new InvalidOperationException("此接口未提供网页工具。");
+        using (var request = new HttpRequestMessage(HttpMethod.Post, new Uri(endpoint, "/v1/tools/" + operation)))
+        using (var buffer = new MemoryStream())
+        {
+            new DataContractJsonSerializer(typeof(WebQuery)).WriteObject(buffer, payload);
+            request.Content = new StringContent(Encoding.UTF8.GetString(buffer.ToArray()), Encoding.UTF8, "application/json");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+            using (var response = Client.SendAsync(request, cancellation).GetAwaiter().GetResult())
+            {
+                if (!response.IsSuccessStatusCode)
+                    throw new InvalidOperationException("网页服务返回 HTTP " + (int)response.StatusCode + "。");
+                using (var body = response.Content.ReadAsStreamAsync().GetAwaiter().GetResult())
+                    return (T)new DataContractJsonSerializer(typeof(T)).ReadObject(body);
+            }
+        }
+    }
+
     private static ModelMessage FirstMessage(CompletionResponse result)
     {
         return result == null || result.Choices == null || result.Choices.Length == 0 || result.Choices[0] == null

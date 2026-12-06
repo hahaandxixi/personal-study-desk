@@ -99,6 +99,7 @@ internal sealed class KnowledgeNode
     [DataMember(Name = "summary")] public string Summary { get; set; }
     [DataMember(Name = "source")] public NodeSource Source { get; set; }
     [DataMember(Name = "related")] public string[] Related { get; set; }
+    [DataMember(Name = "courseFiles")] public string[] CourseFiles { get; set; }
     [DataMember(Name = "keywords")] public string[] Keywords { get; set; }
 }
 

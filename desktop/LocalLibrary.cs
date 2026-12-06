@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Runtime.Serialization;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Xml;
 
 [DataContract]
 internal sealed class AgentSource
@@ -13,6 +15,15 @@ internal sealed class AgentSource
     [DataMember] public string Title;
     [DataMember] public string Path;
     [DataMember] public string Location;
+    [DataMember(EmitDefaultValue = false)] public string Url;
+
+    public static bool PublicLink(string value)
+    {
+        Uri uri;
+        return Uri.TryCreate(value, UriKind.Absolute, out uri) && (uri.Scheme == "https" || uri.Scheme == "http")
+            && uri.UserInfo.Length == 0 && uri.IsDefaultPort && uri.HostNameType == UriHostNameType.Dns
+            && uri.Host.Contains(".") && !uri.IsLoopback && !uri.Host.EndsWith(".local", StringComparison.OrdinalIgnoreCase);
+    }
     [DataMember] public string Preview;
     [DataMember] public string NodeId;
 
@@ -21,7 +32,7 @@ internal sealed class AgentSource
         get
         {
             if (String.IsNullOrEmpty(Path) || !System.IO.Path.IsPathRooted(Path) ||
-                !new[] { ".md", ".txt", ".py", ".cs", ".json", ".pdf", ".docx" }
+                !new[] { ".md", ".txt", ".py", ".cs", ".java", ".json", ".pdf", ".docx", ".pptx" }
                     .Contains(System.IO.Path.GetExtension(Path), StringComparer.OrdinalIgnoreCase)) return false;
             try { return StudyPaths.NoReparsePoints(System.IO.Path.GetFullPath(Path)) && File.Exists(Path); }
             catch (IOException) { return false; }
@@ -49,6 +60,80 @@ internal sealed class LocalLibrary
         bool cacheAvailable;
         AgentSource[] sources = study.Find(root, query, out cacheAvailable);
         return catalog.CurrentKnowledgeDirectory == root ? sources : new AgentSource[0];
+    }
+
+    public bool HasCourseFiles
+    {
+        get { KnowledgeNode bank; return catalog.ById.TryGetValue("question-bank", out bank) && bank.CourseFiles != null && bank.CourseFiles.Length > 0; }
+    }
+
+    public AgentSource[] FindCourse(string query)
+    {
+        var search = new StudyQuery(query);
+        KnowledgeNode bank = catalog.ById["question-bank"];
+        Excerpt source = catalog.ReadSource(bank.Source);
+        if (!source.CanOpen || source.Issue.Length > 0) throw new IOException(source.Issue);
+        string root = Path.GetDirectoryName(source.FilePath) + Path.DirectorySeparatorChar;
+        var matches = new List<RankedSource>();
+        foreach (string name in bank.CourseFiles)
+        {
+            string file = Path.GetFullPath(Path.Combine(root, name));
+            if (!file.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !StudyPaths.NoReparsePoints(file) || !File.Exists(file)) continue;
+            RankedSource best = null;
+            foreach (AgentSource item in CoursePassages(file))
+            {
+                int score = search.Score(item.Preview);
+                if (score > 0 && (best == null || best.Score < score))
+                    best = new RankedSource { Score = score, Source = item };
+            }
+            if (best != null) matches.Add(best);
+        }
+        return matches.OrderByDescending(hit => hit.Score).GroupBy(hit => Path.GetExtension(hit.Source.Path), StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First().Source).ToArray();
+    }
+
+    private static IEnumerable<AgentSource> CoursePassages(string file)
+    {
+        string title = Path.GetFileName(file);
+        if (file.EndsWith(".java", StringComparison.OrdinalIgnoreCase))
+        {
+            string[] lines = File.ReadAllLines(file, Encoding.UTF8);
+            for (int i = 0; i < lines.Length; i += 8)
+            {
+                int end = Math.Min(i + 14, lines.Length);
+                yield return new AgentSource { Title = title, Path = file, Location = title + "  ·  第 " + (i + 1) + "–" + end + " 行",
+                    Preview = String.Join("\n", lines, i, end - i) };
+            }
+        }
+        else if (file.EndsWith(".pptx", StringComparison.OrdinalIgnoreCase))
+        {
+            using (var stream = File.OpenRead(file))
+            using (var zip = new ZipArchive(stream, ZipArchiveMode.Read))
+            {
+                var slides = ReadXml(zip.GetEntry("ppt/presentation.xml"));
+                var rels = ReadXml(zip.GetEntry("ppt/_rels/presentation.xml.rels")).DocumentElement.ChildNodes.OfType<XmlElement>()
+                    .ToDictionary(rel => rel.GetAttribute("Id"), rel => rel.GetAttribute("Target"));
+                int page = 0;
+                foreach (XmlElement slide in slides.GetElementsByTagName("sldId", "*"))
+                {
+                    page++;
+                    string id = slide.GetAttribute("id", "http://schemas.openxmlformats.org/officeDocument/2006/relationships");
+                    string path = new Uri(new Uri("https://ppt.invalid/ppt/presentation.xml"), rels[id]).AbsolutePath.TrimStart('/');
+                    var xml = ReadXml(zip.GetEntry(path));
+                    string content = String.Join("\n", xml.GetElementsByTagName("p", "http://schemas.openxmlformats.org/drawingml/2006/main")
+                        .OfType<XmlElement>().Select(p => p.InnerText).Where(t => t.Length > 0));
+                    yield return new AgentSource { Title = title, Path = file, Location = title + "  ·  第 " + page + " 页", Preview = content };
+                }
+            }
+        }
+    }
+
+    private static XmlDocument ReadXml(ZipArchiveEntry entry)
+    {
+        if (entry == null) throw new InvalidDataException("课件缺少幻灯片内容。");
+        var xml = new XmlDocument { XmlResolver = null };
+        using (Stream input = entry.Open()) xml.Load(input);
+        return xml;
     }
 
     public AgentSource[] Find(string query, out bool indexAvailable)

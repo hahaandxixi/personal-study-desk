@@ -23,7 +23,7 @@ internal static class WorkbenchView
 		{
 			throw new FileNotFoundException("本机找不到这份原文。");
 		}
-		bool flag = file.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".docx", StringComparison.OrdinalIgnoreCase);
+		bool flag = file.EndsWith(".pptx", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".docx", StringComparison.OrdinalIgnoreCase);
 		string text = Path.Combine(Environment.SystemDirectory, "notepad.exe");
 		ProcessStartInfo processStartInfo = new ProcessStartInfo(flag ? file : text, flag ? "" : ("\"" + file + "\""));
 		processStartInfo.UseShellExecute = true;

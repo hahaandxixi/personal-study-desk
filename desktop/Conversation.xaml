@@ -18,11 +18,11 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                     <Button x:Name="MoreButton" Content="更多 ▾" Style="{StaticResource GhostButton}"
-                            Visibility="Collapsed" Margin="0,0,2,0" AutomationProperties.Name="更多操作"/>
-                    <Button x:Name="LocalToolsButton" Content="本机工具" Style="{StaticResource GhostButton}" Margin="0,0,2,0"/>
-                    <Button x:Name="StudyButton" Content="学习中心" Style="{StaticResource GhostButton}" ToolTip="学习档案、复习卡与练习记录" Margin="0,0,2,0"/>
+                            Margin="0,0,2,0" AutomationProperties.Name="更多操作"/>
+                    <Button x:Name="LocalToolsButton" Visibility="Collapsed" Content="本机工具" Style="{StaticResource GhostButton}" Margin="0,0,2,0"/>
+                    <Button x:Name="StudyButton" Visibility="Collapsed" Content="学习中心" Style="{StaticResource GhostButton}" ToolTip="学习档案、复习卡与练习记录" Margin="0,0,2,0"/>
                     <Button x:Name="KnowledgeButton" Content="知识树" Style="{StaticResource GhostButton}" ToolTip="Ctrl+K" Margin="0,0,2,0"/>
-                    <Button x:Name="MemoryButton" Content="助手指令" Style="{StaticResource GhostButton}" ToolTip="查看会随每次提问发送的 AGENTS.md" Margin="0,0,2,0"/>
+                    <Button x:Name="MemoryButton" Visibility="Collapsed" Content="助手指令" Style="{StaticResource GhostButton}" ToolTip="查看会随每次提问发送的 AGENTS.md" Margin="0,0,2,0"/>
                     <Button x:Name="SettingsButton" Content="设置" Style="{StaticResource GhostButton}" ToolTip="Ctrl+,"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -124,7 +124,7 @@
 
                 <ScrollViewer x:Name="Transcript" Grid.Row="2" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled" Padding="26,22,26,8" Focusable="False">
-                    <StackPanel x:Name="Messages" MaxWidth="860" HorizontalAlignment="Stretch"/>
+                    <StackPanel x:Name="Messages" MaxWidth="810" HorizontalAlignment="Stretch"/>
                 </ScrollViewer>
 
                 <Button x:Name="ScrollToBottom" Grid.Row="2" HorizontalAlignment="Right" VerticalAlignment="Bottom"
@@ -133,7 +133,7 @@
 
                 <!-- Composer -->
                 <Border Grid.Row="3" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="26,9,26,11">
-                    <StackPanel MaxWidth="860">
+                    <StackPanel MaxWidth="810">
                         <Grid Margin="0,0,0,6" x:Name="ConsentRow" Visibility="Collapsed">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -146,7 +146,7 @@
                         </Grid>
 
                         <Border Background="{StaticResource Surface}" BorderBrush="{StaticResource Line}" BorderThickness="1"
-                                CornerRadius="8" Padding="11,8,9,8">
+                                CornerRadius="16" Padding="15,10,12,10">
                             <StackPanel>
                                 <Grid>
                                     <TextBox x:Name="MessageInput" MinHeight="52" MaxHeight="190" Padding="2,4" Background="Transparent"
@@ -167,6 +167,15 @@
                                             </ContextMenu>
                                         </TextBox.ContextMenu>
                                     </TextBox>
+                                    <TextBlock Text="输入问题…" Foreground="{StaticResource Faint}" Margin="3,5,0,0" IsHitTestVisible="False">
+                                        <TextBlock.Style><Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers><MultiDataTrigger><MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding Text, ElementName=MessageInput}" Value=""/>
+                                                <Condition Binding="{Binding IsChecked, ElementName=GuidanceToggle}" Value="False"/>
+                                            </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger></Style.Triggers>
+                                        </Style></TextBlock.Style>
+                                    </TextBlock>
                                     <TextBlock x:Name="GuidanceEmptyHint" Text="直接发送，继续上次学习" Visibility="Collapsed"
                                                Foreground="{StaticResource Faint}" IsHitTestVisible="False" Margin="3,5,0,0"
                                                VerticalAlignment="Top" TextWrapping="Wrap"/>
@@ -182,9 +191,9 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <ToggleButton x:Name="GuidanceToggle" Content="学习指导" Style="{StaticResource Chip}"
+                                    <ToggleButton x:Name="GuidanceToggle" Visibility="Collapsed" Content="学习指导" Style="{StaticResource Chip}"
                                                   AutomationProperties.Name="学习指导"/>
-                                    <ToggleButton Grid.Column="1" x:Name="AttachToggle" Content="附本机摘录"
+                                    <ToggleButton Grid.Column="1" x:Name="AttachToggle" Visibility="Collapsed" Content="附本机摘录"
                                                   Style="{StaticResource Chip}" Margin="6,0,0,0"
                                                   AutomationProperties.Name="附本机摘录"/>
                                     <TextBlock Grid.Column="2" x:Name="InputHint" Text="Ctrl+Enter 发送"

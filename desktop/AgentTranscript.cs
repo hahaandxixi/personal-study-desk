@@ -1,3 +1,4 @@
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Windows;
@@ -87,7 +88,9 @@ internal sealed class AgentTranscript
         {
             var steps = new StackPanel { Margin = new Thickness(0, 1, 0, 9) };
             foreach (AgentStep step in turn.Steps) steps.Children.Add(new StepView(this, step).Element);
-            content.Children.Add(steps);
+            bool failed = turn.Steps.Any(step => step.Status == "failed");
+            content.Children.Add(Disclosure("查阅过程", turn.Steps.Length + " 步" + (failed ? " · 有未完成步骤" : ""),
+                steps, false, new Thickness(0, 0, 0, 6)));
         }
         content.Children.Add(Answer(turn));
         if (turn.Sources != null && turn.Sources.Length > 0) content.Children.Add(Sources(turn.Sources, "出处"));
@@ -193,14 +196,23 @@ internal sealed class AgentTranscript
     private UIElement Sources(AgentSource[] sources, string label)
     {
         var panel = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
-        var title = Label(label + " · " + sources.Length, 11.5, "Muted");
-        title.FontWeight = FontWeights.SemiBold;
-        panel.Children.Add(title);
+        var items = new StackPanel();
         foreach (AgentSource source in sources)
         {
             var card = SourceCard(source, window);
-            panel.Children.Add(Disclosure(
+            items.Children.Add(Disclosure(
                 Shorten(source.Title ?? "出处", 42), source.Location ?? "", card, false, new Thickness(0, 4, 0, 0)));
+        }
+        if (sources.Length > 3)
+        {
+            panel.Children.Add(Disclosure(label + " · " + sources.Length, "", items, false, new Thickness(0, 2, 0, 0)));
+        }
+        else
+        {
+            var title = Label(label + " · " + sources.Length, 11.5, "Muted");
+            title.FontWeight = FontWeights.SemiBold;
+            panel.Children.Add(title);
+            panel.Children.Add(items);
         }
         return panel;
     }
@@ -291,7 +303,8 @@ internal sealed class AgentTranscript
         body.Children.Add(location);
         if (!String.IsNullOrEmpty(source.Preview))
         {
-            var quote = AgentMarkdown.Body(source.Preview, 12.5 + settings.LargerText, Res("InkSoft"), Res("Accent"), 20);
+            string preview = source.Url == null || source.Preview.Length <= 900 ? source.Preview : source.Preview.Substring(0, 900) + "…";
+            var quote = AgentMarkdown.Body(preview, 12.5 + settings.LargerText, Res("InkSoft"), Res("Accent"), 20);
             quote.Margin = new Thickness(0, 6, 0, 6);
             body.Children.Add(quote);
         }
@@ -302,12 +315,17 @@ internal sealed class AgentTranscript
             node.Click += (sender, e) => openNode(source.NodeId);
             links.Children.Add(node);
         }
-        if (settings.AllowOpenOriginal && source.CanOpen)
+        bool web = AgentSource.PublicLink(source.Url);
+        if (web || settings.AllowOpenOriginal && source.CanOpen)
         {
-            var open = new Button { Content = "打开原文", Style = (Style)window.FindResource("GhostButton"), FontSize = 11.5, Margin = new Thickness(0, 2, 6, 0) };
+            var open = new Button { Content = web ? "打开网页" : "打开原文", Style = (Style)window.FindResource("GhostButton"), FontSize = 11.5, Margin = new Thickness(0, 2, 6, 0) };
             open.Click += (sender, e) =>
             {
-                try { WorkbenchView.OpenOriginal(source.Path); }
+                try
+                {
+                    if (web) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(source.Url) { UseShellExecute = true });
+                    else WorkbenchView.OpenOriginal(source.Path);
+                }
                 catch (Exception failure)
                 {
                     MessageBox.Show(owner ?? window, failure.Message, "无法打开原文", MessageBoxButton.OK, MessageBoxImage.Warning);
