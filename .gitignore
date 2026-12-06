@@ -1,0 +1,12 @@
+data/
+release/
+*.exe
+*.msix
+*.cer
+*.pfx
+*.log
+*.sqlite3*
+.env*
+AGENTS.md
+__pycache__/
+.venv/

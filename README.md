@@ -1,0 +1,41 @@
+# 个人工作台 · Personal Study Desk
+
+面向 Windows 的本地学习助手。可以浏览知识树、按主题导学、查阅回答对应的原文，以及保存练习和待办。
+
+## 编译运行
+
+需要 Windows 10 或 11 和 .NET Framework 4.8。从仓库根目录运行以下两条命令。
+
+```powershell
+.\desktop\build.cmd
+.\PersonalWorkbench.exe
+```
+
+项目附带一套示例 Markdown，首次打开即可浏览知识树。「设置 → 工作区」可改用自己的本地知识库。
+
+## 导学
+
+1. 在「设置」里配置支持 Chat Completions 的模型。API 密钥可以存入当前用户的 Windows 凭据管理器。
+2. 在聊天里直接说「带我学招聘数据去重」或「继续上次学习」。支持工具调用的模型会按需要使用本机资料。
+3. 展开回答下方的「出处」查看模型标注的文件和行号。模型省略引用编号时，可展开「本轮资料」查看实际提供给模型的摘录。
+
+学习指导发送前会提示附带本地摘录。普通对话可以在输入框选择是否附加本地资料。示例使用合成数据和原创短材料。
+
+## 本地索引
+
+安装 Python 3.10 或以上版本后，可按需生成本地全文索引。PDF 提取依赖见 `requirements.txt`。
+
+```powershell
+python -m pip install -r requirements.txt
+python -c "from study_desk.config import Paths; from study_desk.indexer import rebuild; print(rebuild(Paths.local())['excerpt_count'])"
+```
+
+索引默认读取 `examples/knowledge` 和项目内的导入目录。可通过 `STUDY_KNOWLEDGE` 指定知识库，通过 `STUDY_MEMORY_HOME` 显式指定其他助手记忆的读取根目录。生成的索引和用户状态适合留在本机。
+
+## 项目结构
+
+- `desktop/` 包含 WPF 界面、模型接入、导学、原文引用和打包脚本。
+- `study_desk/` 包含本地资料索引工具。
+- `examples/knowledge/` 提供可直接尝试的示例。
+
+源码采用 [MIT 许可证](LICENSE)。本机 MSIX 打包需要 Windows SDK 和自己的签名证书。

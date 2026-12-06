@@ -1,0 +1,47 @@
+[
+  {
+    "id": "navigation",
+    "title": "开始学习",
+    "summary": "从默认示例了解导学和出处。"
+  },
+  {
+    "id": "checkpoint",
+    "parent": "navigation",
+    "title": "学习接续",
+    "summary": "回到当前练习。",
+    "source": {
+      "path": "个人/01-学习管理/代码解读导师交接指南.md",
+      "anchor": "## 当前学习断点"
+    }
+  },
+  {
+    "id": "limits",
+    "parent": "navigation",
+    "title": "函数极限与连续",
+    "summary": "练习等价无穷小替换。",
+    "source": {
+      "path": "个人/02-考研/数学基础.md",
+      "anchor": "## 等价无穷小替换"
+    }
+  },
+  {
+    "id": "dedup",
+    "parent": "navigation",
+    "title": "招聘数据去重",
+    "summary": "确定去重字段和数据口径。",
+    "source": {
+      "path": "个人/04-项目与职业发展/数据去重练习.md",
+      "anchor": "## 招聘数据去重"
+    }
+  },
+  {
+    "id": "output-validation",
+    "parent": "navigation",
+    "title": "模型调用与输出校验",
+    "summary": "练习区分解析和业务校验。",
+    "source": {
+      "path": "个人/03-计算机技术与AI/模型输出校验.md",
+      "anchor": "## 模型调用与输出校验"
+    }
+  }
+]

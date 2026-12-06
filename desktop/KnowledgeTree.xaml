@@ -1,0 +1,289 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="个人工作台 · 知识库" Width="1250" Height="800" MinWidth="720" MinHeight="520"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
+        FontFamily="Microsoft YaHei UI" FontSize="14" Background="#18191B" Foreground="#EEE9DF">
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="WorkbenchTheme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        <Style x:Key="Disclosure" TargetType="ToggleButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="Transparent" Width="24" Height="34">
+                            <TextBlock x:Name="Chevron" Text="›" FontSize="17" Foreground="{StaticResource Muted}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Chevron" Property="Text" Value="⌄"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="TreeViewItem">
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TreeViewItem">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="24"/><ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border x:Name="Selection" Grid.ColumnSpan="2" MinHeight="34" Background="Transparent"
+                                    BorderBrush="Transparent" BorderThickness="2,0,0,0" CornerRadius="2"/>
+                            <ToggleButton x:Name="Expander" Style="{StaticResource Disclosure}"
+                                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"/>
+                            <ContentPresenter x:Name="PART_Header" ContentSource="Header" Grid.Column="1" Margin="2,0,9,0"
+                                              VerticalAlignment="Center"/>
+                            <ItemsPresenter x:Name="Children" Grid.Row="1" Grid.Column="1"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="HasItems" Value="False">
+                                <Setter TargetName="Expander" Property="Visibility" Value="Hidden"/>
+                            </Trigger>
+                            <Trigger Property="IsExpanded" Value="False">
+                                <Setter TargetName="Children" Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Selection" Property="Background" Value="#342C24"/>
+                                <Setter TargetName="Selection" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Selection" Property="BorderBrush" Value="{StaticResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <SolidColorBrush x:Key="MapTile" Color="#20242C"/>
+        <SolidColorBrush x:Key="MapSelected" Color="#32291F"/>
+        <SolidColorBrush x:Key="MapHover" Color="#2B3039"/>
+        <Style x:Key="ScrollPage" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton"><Border Background="Transparent"/></ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style TargetType="ScrollBar">
+            <Setter Property="Background" Value="#14171C"/>
+            <Setter Property="Width" Value="11"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Border Background="{TemplateBinding Background}">
+                            <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}" Margin="2" IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton x:Name="PageBack" Style="{StaticResource ScrollPage}" Command="ScrollBar.PageUpCommand"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb x:Name="ScrollHandle" MinHeight="20">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border x:Name="Handle" CornerRadius="3" Background="#505965"/>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="Handle" Property="Background" Value="#778493"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton x:Name="PageForward" Style="{StaticResource ScrollPage}" Command="ScrollBar.PageDownCommand"/>
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Orientation" Value="Horizontal">
+                                <Setter TargetName="PART_Track" Property="IsDirectionReversed" Value="False"/>
+                                <Setter TargetName="PageBack" Property="Command" Value="ScrollBar.PageLeftCommand"/>
+                                <Setter TargetName="PageForward" Property="Command" Value="ScrollBar.PageRightCommand"/>
+                                <Setter TargetName="ScrollHandle" Property="MinHeight" Value="0"/>
+                                <Setter TargetName="ScrollHandle" Property="MinWidth" Value="20"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="Orientation" Value="Horizontal">
+                    <Setter Property="Width" Value="Auto"/>
+                    <Setter Property="Height" Value="11"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="MapNode" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Tile" CornerRadius="5" Padding="{TemplateBinding Padding}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Tile" Property="Background" Value="{StaticResource MapHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Tile" Property="BorderBrush" Value="{StaticResource Ink}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="MapDot" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="Transparent">
+                            <Ellipse x:Name="Dot" Margin="2" Fill="{TemplateBinding Background}"
+                                     Stroke="{TemplateBinding BorderBrush}" StrokeThickness="1"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Dot" Property="Margin" Value="0"/>
+                                <Setter TargetName="Dot" Property="Stroke" Value="{StaticResource Ink}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Dot" Property="Margin" Value="0"/>
+                                <Setter TargetName="Dot" Property="Stroke" Value="{StaticResource Ink}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <Border Padding="20,10" Background="#141517" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+            <DockPanel>
+                <Button x:Name="SettingsButton" DockPanel.Dock="Right" Content="设置" ToolTip="Ctrl+,"/>
+                <Button x:Name="BackToConversation" DockPanel.Dock="Left" Content="← 返回对话" Margin="0,0,15,0" IsCancel="True"
+                        Background="#382D22" BorderBrush="#A37449"/>
+                <TextBlock Text="知识库" DockPanel.Dock="Left" FontSize="20" FontWeight="SemiBold"
+                           VerticalAlignment="Center" Margin="0,0,24,0"/>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="TreeMode" Content="知识树" MinWidth="76" Margin="0,0,5,0"/>
+                    <Button x:Name="GraphMode" Content="知识图谱" MinWidth="86"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="58*"/><ColumnDefinition x:Name="DetailColumn" Width="42*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/><RowDefinition x:Name="DetailRow" Height="0"/>
+            </Grid.RowDefinitions>
+            <Grid Background="#121418">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Border Padding="14,10" BorderBrush="#292E36" BorderThickness="0,0,0,1" Background="#15181D">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button x:Name="ZoomOut" Content="−" Width="34" ToolTip="缩小" AutomationProperties.Name="缩小"/>
+                            <Button x:Name="ZoomIn" Content="+" Width="34" Margin="5,0,0,0" ToolTip="放大" AutomationProperties.Name="放大"/>
+                            <Button x:Name="ZoomFit" Content="适应窗口" Margin="5,0,0,0"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="ScopeAll" Content="全库" Margin="0,0,5,0"/>
+                            <Button x:Name="ScopeBranch" Content="当前分支" Margin="0,0,10,0" MinWidth="80"/>
+                            <Button x:Name="ToggleTree" Content="查找节点" ToolTip="Ctrl+K"/>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Grid Grid.Row="1">
+                    <ScrollViewer x:Name="MapViewport" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                  CanContentScroll="False" Focusable="False" AutomationProperties.Name="知识画布">
+                        <Canvas x:Name="MapCanvas" Background="Transparent" Width="1" Height="1"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </ScrollViewer>
+                    <Border x:Name="Navigation" Background="#181B20" BorderBrush="#363C46" BorderThickness="1"
+                            HorizontalAlignment="Left" Width="258" Margin="14,9,0,9" Padding="10"
+                            CornerRadius="5" Panel.ZIndex="4" Visibility="Collapsed">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Label x:Name="SearchLabel" Content="搜索节点" Margin="3,2,3,7" Padding="0"
+                                   Foreground="{StaticResource Ink}" FontWeight="SemiBold"/>
+                            <TextBox x:Name="Search" Grid.Row="1" Margin="3,0,3,8" Height="32" Padding="8,3"
+                                     Background="#242830" Foreground="{StaticResource Ink}" BorderBrush="{StaticResource Line}"
+                                     CaretBrush="{StaticResource Ink}" VerticalContentAlignment="Center" AutomationProperties.Name="搜索节点"/>
+                            <TextBlock x:Name="SearchNotice" Grid.Row="2" Margin="4,1,4,7" Foreground="{StaticResource Muted}"
+                                       Visibility="Collapsed" TextWrapping="Wrap"/>
+                            <TreeView x:Name="NodeTree" Grid.Row="3" Background="Transparent" BorderThickness="0" Padding="0"
+                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                      AutomationProperties.Name="知识节点"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+                <Border x:Name="GraphLegend" Grid.Row="2" Padding="16,7" BorderBrush="#292E36" BorderThickness="0,1,0,0"
+                        Background="#15181D" Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Line X1="0" X2="21" Y1="0" Y2="0" Stroke="#717989" StrokeThickness="1.5" VerticalAlignment="Center"/>
+                        <TextBlock Text="上下级" Foreground="{StaticResource Muted}" FontSize="12" Margin="7,0,18,0"/>
+                        <Line X1="0" X2="21" Y1="0" Y2="0" Stroke="#6ABBBF" StrokeThickness="1.5" StrokeDashArray="4,3" VerticalAlignment="Center"/>
+                        <TextBlock Text="关联" Foreground="{StaticResource Muted}" FontSize="12" Margin="7,0,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <Border x:Name="Details" Grid.Column="1" Background="#181B20" BorderBrush="#303640" BorderThickness="1,0,0,0">
+                <Grid>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                    <Button x:Name="ToggleDetails" Content="展开节点详情" Visibility="Collapsed" HorizontalAlignment="Left" Margin="12,3"/>
+                    <ScrollViewer x:Name="Reader" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="23,23,23,25" MaxWidth="910">
+                            <TextBlock x:Name="Trail" Foreground="{StaticResource Muted}" TextWrapping="Wrap" FontSize="12"/>
+                            <TextBlock x:Name="NodeTitle" TextWrapping="Wrap" FontSize="25" FontWeight="SemiBold" Margin="0,7,0,10"/>
+                            <TextBlock x:Name="NodeSummary" TextWrapping="Wrap" FontSize="15" LineHeight="23" Foreground="{StaticResource Ink}"/>
+                            <StackPanel x:Name="NodeConnections" Margin="0,18,0,0" Visibility="Collapsed">
+                                <TextBlock x:Name="ConnectionTitle" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <WrapPanel x:Name="ConnectionLinks"/>
+                            </StackPanel>
+                            <Border x:Name="SourceSection" BorderBrush="#303640" BorderThickness="0,1,0,0"
+                                    Margin="0,17,0,0" Padding="0,14,0,0" Visibility="Collapsed">
+                                <StackPanel>
+                                    <DockPanel Margin="0,0,0,10">
+                                        <Button x:Name="OpenSource" DockPanel.Dock="Right" Content="打开原文" Margin="10,0,0,0"/>
+                                        <TextBlock Text="原文摘录" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </DockPanel>
+                                    <TextBlock x:Name="SourceLocation" Foreground="{StaticResource Accent}" TextWrapping="Wrap" Margin="0,0,0,9" FontSize="12"/>
+                                    <TextBlock x:Name="SourceStatus" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Visibility="Collapsed"/>
+                                    <TextBox x:Name="SourceText" Background="#14171B" Foreground="{StaticResource Ink}" Padding="11,9"
+                                             BorderBrush="#303640" BorderThickness="1" FontFamily="Consolas, Microsoft YaHei UI"
+                                             IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" AutomationProperties.Name="原文摘录"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
