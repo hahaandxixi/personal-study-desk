@@ -62,6 +62,32 @@ internal sealed class LocalLibrary
         return catalog.CurrentKnowledgeDirectory == root ? sources : new AgentSource[0];
     }
 
+    public AgentSource ReadMemorySection(string section, out string hint)
+    {
+        const string name = "Game Theory.md";
+        string path = Path.Combine(catalog.CurrentKnowledgeDirectory, name);
+        hint = "当前知识库没有可读取的长期记忆文件 " + name + "。";
+        if (!StudyPaths.NoReparsePoints(path) || !File.Exists(path)) return null;
+
+        string[] lines = File.ReadAllLines(path, Encoding.UTF8);
+        var headings = Enumerable.Range(0, lines.Length).Where(i => lines[i].StartsWith("## ")).ToList();
+        if (lines.Length == 0) { hint = "本地记忆文件为空。"; return null; }
+        if (headings.Count == 0) headings.Add(0);
+        string[] titles = headings.Select(i => lines[i].StartsWith("## ") ? lines[i].Substring(3).Trim() : "全文").ToArray();
+        int selected = Array.FindIndex(titles, title => String.Equals(title, section.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (selected < 0)
+        {
+            hint = "本地记忆章节如下。请选择与问题相关的一个标题，再调用 read_local_memory 读取原文：\n" + String.Join("\n", titles);
+            return null;
+        }
+        int start = headings[selected];
+        int end = selected + 1 == headings.Count ? lines.Length : headings[selected + 1];
+        while (end > start + 1 && String.IsNullOrWhiteSpace(lines[end - 1])) end--;
+        return new AgentSource { Title = name + " · " + titles[selected], Path = path,
+            Location = name + " · 第 " + (start + 1) + "–" + end + " 行",
+            Preview = String.Join("\n", lines, start, end - start) };
+    }
+
     public bool HasCourseFiles
     {
         get { KnowledgeNode bank; return catalog.ById.TryGetValue("question-bank", out bank) && bank.CourseFiles != null && bank.CourseFiles.Length > 0; }
