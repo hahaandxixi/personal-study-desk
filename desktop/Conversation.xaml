@@ -60,7 +60,7 @@
                         <TextBlock x:Name="ChatListEmpty" Text="没有匹配的对话。" FontSize="12" Foreground="{StaticResource Faint}"
                                    Margin="4,6,0,4" Visibility="Collapsed" TextWrapping="Wrap"/>
                     </StackPanel>
-                    <ListBox x:Name="ChatList" Background="Transparent" BorderThickness="0" Padding="0"
+                    <ListBox x:Name="ChatList" Template="{StaticResource ChatListTemplate}" BorderThickness="0" Padding="0"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="最近对话">
                         <ListBox.GroupStyle>
                             <GroupStyle>
