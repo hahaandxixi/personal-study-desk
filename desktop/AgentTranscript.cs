@@ -394,6 +394,8 @@ internal sealed class AgentTranscript
         private readonly AgentTranscript owner;
         private readonly StackPanel steps = new StackPanel { Margin = new Thickness(0, 1, 0, 6) };
         private readonly TextBlock status;
+        private readonly TextBlock liveThinking;
+        private readonly ScrollViewer thinkingScroll;
         private readonly Dictionary<int, StepView> rows = new Dictionary<int, StepView>();
 
         public UIElement Element { get; private set; }
@@ -410,6 +412,12 @@ internal sealed class AgentTranscript
             status.Margin = new Thickness(9, 0, 0, 0);
             header.Children.Add(status);
             content.Children.Add(header);
+            liveThinking = owner.Label("", 12.5 + owner.settings.LargerText, "Muted");
+            AutomationProperties.SetAutomationId(liveThinking, "LiveThinking");
+            thinkingScroll = new ScrollViewer { Content = liveThinking, MaxHeight = 120,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Visibility = Visibility.Collapsed,
+                Margin = new Thickness(0, 2, 0, 6) };
+            content.Children.Add(thinkingScroll);
             content.Children.Add(steps);
 
             var grid = new Grid();
@@ -424,6 +432,16 @@ internal sealed class AgentTranscript
         public void SetStatus(string text)
         {
             status.Text = text;
+        }
+
+        public void UpdateThinking(string text)
+        {
+            if (text.Length == 0) return;
+            bool follow = thinkingScroll.ScrollableHeight - thinkingScroll.VerticalOffset < 2;
+            thinkingScroll.Visibility = Visibility.Visible;
+            liveThinking.Text = text;
+            status.Text = "正在思考…";
+            if (follow) thinkingScroll.ScrollToEnd();
         }
 
         public void AddStep(AgentStep step)
@@ -445,7 +463,7 @@ internal sealed class AgentTranscript
                 rows[step.Seq] = view;
                 steps.Children.Add(view.Element);
             }
-            status.Text = step.Status == "running" ? "正在调用本机工具…" : "正在整理回答…";
+            status.Text = step.Status == "running" ? (step.Kind == "note" ? step.Name + "…" : "正在调用本机工具…") : "正在整理回答…";
         }
 
     }

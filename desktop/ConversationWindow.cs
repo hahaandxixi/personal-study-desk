@@ -952,6 +952,15 @@ internal sealed class ConversationWindow
 		AgentTranscript.LiveRun live = renderer.BeginRun(modelLabel);
 		messages.Children.Add(live.Element);
 		pendingUi.Add(live.Element);
+		connection.ThinkingPreview = delegate(string preview)
+		{
+			if (!Window.Dispatcher.HasShutdownStarted)
+				Window.Dispatcher.BeginInvoke((Action)delegate
+				{
+					if (!cancellation.IsCancellationRequested && pendingUi.Contains(live.Element))
+						live.UpdateThinking(preview);
+				});
+		};
 		ScrollToEnd();
 		Action<AgentStep> progress = delegate(AgentStep step)
 		{
@@ -1552,7 +1561,7 @@ internal sealed class ConversationWindow
 		}
 		else if (HasAny(text2, "FastAPI", "Pydantic", "CareerProof", "careerproof", "接口", "校验", "引用"))
 		{
-			text3 = "后端接口与 AI 校验";
+			text3 = "CareerProof 接口与 AI 校验";
 		}
 		else if (HasAny(text2, "面试", "简历", "口述", "求职"))
 		{
