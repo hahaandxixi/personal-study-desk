@@ -217,7 +217,7 @@ internal sealed class ConversationWindow
 		sidebarToggle = Get<System.Windows.Controls.Button>("SidebarToggle");
 		reviewReminder = Get<Border>("ReviewReminder");
 		reviewReminderText = Get<TextBlock>("ReviewReminderText");
-		renderer = new AgentTranscript(Window, settings, catalog, OpenKnowledgeNode, SetComposerNotice, RetryLatest, RecordPractice);
+		renderer = new AgentTranscript(Window, settings, catalog, OpenKnowledgeNode, OpenChatTurn, SetComposerNotice, RetryLatest, RecordPractice);
 		WindowChrome.UseDarkTitleBar(Window);
 		foreach (System.Windows.Controls.MenuItem item in input.ContextMenu.Items.OfType<System.Windows.Controls.MenuItem>())
 		{
@@ -829,6 +829,28 @@ internal sealed class ConversationWindow
 			inactiveDrafts.TryGetValue(key, out value);
 			inactiveDrafts.Remove(key);
 			SetComposerText(value ?? string.Empty);
+		}
+	}
+
+	private void OpenChatTurn(AgentSource source)
+	{
+		if (busy) { SetComposerNotice("本轮结束后可以打开原对话。"); return; }
+		var chat = data.Chats.FirstOrDefault(c => c.Id == source.ChatId);
+		if (chat == null || source.TurnNumber < 1 || source.TurnNumber > chat.Turns.Count)
+		{
+			SetComposerNotice("原对话已移除。");
+			return;
+		}
+		var turn = chat.Turns[source.TurnNumber - 1];
+		SwitchChat(chat.Id);
+		visibleTurns = Math.Max(visibleTurns, chat.Turns.Count - source.TurnNumber + 1);
+		RefreshChats();
+		RenderTranscript(false);
+		var target = messages.Children.OfType<FrameworkElement>().FirstOrDefault(child => child.Tag == turn);
+		if (target != null)
+		{
+			messages.UpdateLayout();
+			target.BringIntoView(new Rect(0, 0, 1, 1));
 		}
 	}
 

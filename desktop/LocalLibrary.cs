@@ -12,6 +12,8 @@ using System.Xml;
 [DataContract]
 internal sealed class AgentSource
 {
+    [DataMember(EmitDefaultValue = false)] public string ChatId;
+    [DataMember(EmitDefaultValue = false)] public int TurnNumber;
     [DataMember] public string Title;
     [DataMember] public string Path;
     [DataMember] public string Location;

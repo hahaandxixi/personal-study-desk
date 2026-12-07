@@ -16,17 +16,19 @@ internal sealed class AgentTranscript
     private WorkbenchSettings settings;
     private readonly KnowledgeCatalog catalog;
     private readonly Action<string> openNode;
+    private readonly Action<AgentSource> openChatTurn;
     private readonly Action<string> notice;
     private readonly Action retry;
     private readonly Action<AgentTurn> recordPractice;
 
     public AgentTranscript(Window window, WorkbenchSettings settings, KnowledgeCatalog catalog,
-        Action<string> openNode, Action<string> notice, Action retry, Action<AgentTurn> recordPractice)
+        Action<string> openNode, Action<AgentSource> openChatTurn, Action<string> notice, Action retry, Action<AgentTurn> recordPractice)
     {
         this.window = window;
         this.settings = settings;
         this.catalog = catalog;
         this.openNode = openNode;
+        this.openChatTurn = openChatTurn;
         this.notice = notice;
         this.retry = retry;
         this.recordPractice = recordPractice;
@@ -34,7 +36,7 @@ internal sealed class AgentTranscript
 
     public UIElement RenderTurn(AgentTurn turn, bool latest)
     {
-        var pair = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+        var pair = new StackPanel { Margin = new Thickness(0, 0, 0, 8), Tag = turn };
         pair.Children.Add(UserBubble(turn));
         pair.Children.Add(RunCard(turn, latest));
         return pair;
@@ -309,6 +311,12 @@ internal sealed class AgentTranscript
             body.Children.Add(quote);
         }
         var links = new WrapPanel();
+        if (source.ChatId != null)
+        {
+            var original = new Button { Content = "回到这一轮", Style = (Style)window.FindResource("GhostButton") };
+            original.Click += (sender, e) => openChatTurn(source);
+            links.Children.Add(original);
+        }
         if (source.NodeId != null && catalog.ById.ContainsKey(source.NodeId))
         {
             var node = new Button { Content = "在知识树查看", Style = (Style)window.FindResource("GhostButton"), FontSize = 11.5, Margin = new Thickness(0, 2, 6, 0) };
